@@ -99,7 +99,7 @@ class BNGFile:
 
             # we should now have the XML file
             path, model_name = os.path.split(stripped_bngl)
-            model_name = model_name.replace(".bngl", "")
+            model_name = os.path.splitext(model_name)[0]
             written_xml_file = model_name + ".xml"
             xml_path = os.path.join(temp_folder, written_xml_file)
             if not os.path.exists(xml_path):

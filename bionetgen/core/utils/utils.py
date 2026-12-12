@@ -631,12 +631,11 @@ class ActionList:
         curly_arg_token = (
             (base_name ^ quote_word ^ pp.Literal("0")) + "=>" + arg_type_int
         )
-        arg_type_curly = "{" + pp.delimitedList(curly_arg_token) + "}"
+        arg_type_curly = "{" + pp.Optional(pp.delimitedList(curly_arg_token)) + "}"
         arg_types = (
             arg_type_bool
             ^ arg_type_int
             ^ arg_type_float
-            ^ arg_type_list
             ^ arg_type_list
             ^ arg_type_string
             ^ arg_type_curly
