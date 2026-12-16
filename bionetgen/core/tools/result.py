@@ -27,8 +27,9 @@ class BNGResult:
         numpy.recarray
     """
 
-    def __init__(self, path=None, direct_path=None, ext=None, app=None):
+    def __init__(self, path=None, direct_path=None, ext=None, app=None, primary=None):
         self.app = app
+        self.primary = primary
         self.logger = BNGLogger(app=self.app)
         self.logger.debug(
             "Setting up BNGResult object", loc=f"{__file__} : BNGResult.__init__()"
@@ -129,31 +130,46 @@ class BNGResult:
             f"Scanning for valid files in folder {folder_path}",
             loc=f"{__file__} : BNGResult.find_dat_files()",
         )
-        files = os.listdir(folder_path)
+        files = sorted(os.listdir(folder_path))
 
         exts_to_load = ["gdat", "cdat", "scan"]
         if self.ext is not None:
             exts_to_load = [e for e in self.ext if e in exts_to_load]
 
+        def _order_with_primary(dat_files, ext_str):
+            ordered = sorted(dat_files)
+            if self.primary:
+                target = f"{self.primary}.{ext_str}"
+                if target in ordered:
+                    ordered.remove(target)
+                    ordered.insert(0, target)
+            return ordered
+
         if "gdat" in exts_to_load:
             ext = "gdat"
-            gdat_files = filter(lambda x: x.endswith(f".{ext}"), files)
+            gdat_files = _order_with_primary(
+                [x for x in files if x.endswith(f".{ext}")], ext
+            )
             for dat_file in gdat_files:
-                name = dat_file.replace(f".{ext}", "")
+                name = dat_file[: -(len(ext) + 1)]
                 self.gnames[name] = dat_file
 
         if "cdat" in exts_to_load:
             ext = "cdat"
-            cdat_files = filter(lambda x: x.endswith(f".{ext}"), files)
+            cdat_files = _order_with_primary(
+                [x for x in files if x.endswith(f".{ext}")], ext
+            )
             for dat_file in cdat_files:
-                name = dat_file.replace(f".{ext}", "")
+                name = dat_file[: -(len(ext) + 1)]
                 self.cnames[name] = dat_file
 
         if "scan" in exts_to_load:
             ext = "scan"
-            scan_files = filter(lambda x: x.endswith(f".{ext}"), files)
+            scan_files = _order_with_primary(
+                [x for x in files if x.endswith(f".{ext}")], ext
+            )
             for dat_file in scan_files:
-                name = dat_file.replace(f".{ext}", "")
+                name = dat_file[: -(len(ext) + 1)]
                 self.snames[name] = dat_file
 
     def load_results(self, folder_path=None):
@@ -208,8 +224,43 @@ class BNGResult:
         # in tuples passed as a dictionary with names/formats as keys
         names = tuple(headers)
         formats = tuple([dformat for i in range(len(headers))])
-        # return the loadtxt result as a record array
+        # return the loadtxt result as an owned record array
         # which is similar to pandas data format without the helper functions
-        return np.rec.array(
-            np.loadtxt(path, dtype={"names": names, "formats": formats})
+        try:
+            data = np.loadtxt(path, dtype={"names": names, "formats": formats})
+            return np.rec.array(np.array(data, copy=True))
+        except ValueError:
+            # BNG2.pl / run_network can emit ragged .cdat files for SSA when
+            # species that are unpopulated at t=0 become populated later in
+            # the trajectory. Fall back to a ragged reader that pads shorter
+            # rows with 0.0 (absent species have 0 population).
+            return self._load_ragged_dat(path, headers, dformat=dformat)
+
+    def _load_ragged_dat(self, path, headers, dformat="f8"):
+        rows = []
+        with open(path, "r") as f:
+            for line in f:
+                stripped = line.strip()
+                if not stripped or stripped.startswith("#"):
+                    continue
+                rows.append([float(tok) for tok in stripped.split()])
+
+        max_cols = max([len(headers)] + [len(r) for r in rows])
+        col_names = list(headers)
+        existing = set(col_names)
+        for idx in range(len(col_names), max_cols):
+            candidate = f"S{idx}"
+            while candidate in existing:
+                candidate = f"{candidate}_"
+            col_names.append(candidate)
+            existing.add(candidate)
+
+        dtype = np.dtype(
+            {"names": tuple(col_names), "formats": tuple(dformat for _ in col_names)}
         )
+        arr = np.zeros(len(rows), dtype=dtype)
+        for row_idx, row in enumerate(rows):
+            if len(row) < max_cols:
+                row = row + [0.0] * (max_cols - len(row))
+            arr[row_idx] = tuple(row)
+        return np.rec.array(arr)

@@ -83,6 +83,71 @@ class NetworkBlock:
     def __contains__(self, key) -> bool:
         return key in self.items
 
+    def _set_item_attribute(
+        self,
+        name,
+        value,
+        *,
+        item_cls,
+        str_field,
+        label,
+        float_field=None,
+        set_write_expr=False,
+        existing_label=None,
+    ) -> None:
+        """Shared attribute-setter for named items in NetworkBlock subclasses."""
+        if not (hasattr(self, "items") and name in self.items):
+            self.__dict__[name] = value
+            return
+
+        changed = False
+        item = self.items[name]
+        if isinstance(value, item_cls):
+            changed = True
+            self.items[name] = value
+        elif isinstance(value, str):
+            if item[str_field] != value:
+                changed = True
+                item[str_field] = value
+                if set_write_expr:
+                    item.write_expr = True
+        elif float_field is not None:
+            try:
+                new_value = float(value)
+            except (TypeError, ValueError):
+                logger.warning(
+                    "Unable to set {} {!r} to {!r}; keeping existing {} {!r}".format(
+                        label,
+                        item["name"],
+                        value,
+                        existing_label or float_field,
+                        item[float_field],
+                    ),
+                    loc=f"{__file__} : {type(self).__name__}.__setattr__()",
+                )
+            else:
+                if item[float_field] != new_value:
+                    changed = True
+                    item[float_field] = new_value
+                    if set_write_expr:
+                        item.write_expr = False
+                    value = new_value
+        else:
+            logger.warning(
+                "Unable to set {} {!r} to {!r}; keeping existing {} {!r}".format(
+                    label,
+                    item["name"],
+                    value,
+                    existing_label or label,
+                    item["name"],
+                ),
+                loc=f"{__file__} : {type(self).__name__}.__setattr__()",
+            )
+
+        if changed:
+            self._changes[name] = value
+            self.__dict__[name] = value
+
     def __setattr__(self, name, value) -> None:
         changed = False
         if hasattr(self, "items"):
@@ -182,45 +247,15 @@ class NetworkParameterBlock(NetworkBlock):
         super().add_item((name, value))
 
     def __setattr__(self, name, value) -> None:
-        changed = False
-        if hasattr(self, "items"):
-            if name in self.items:
-                if isinstance(value, NetworkParameter):
-                    # New parameter object
-                    changed = True
-                    self.items[name] = value
-                elif isinstance(value, str):
-                    # A new expression
-                    if self.items[name]["value"] != value:
-                        changed = True
-                        self.items[name]["value"] = value
-                        self.items[name].write_expr = True
-                else:
-                    try:
-                        # try a new value, we need to make sure
-                        # to stop printing out the expression
-                        new_value = float(value)
-                        if self.items[name]["value"] != new_value:
-                            changed = True
-                            self.items[name]["value"] = new_value
-                            self.items[name].write_expr = False
-                            value = new_value
-                    except (TypeError, ValueError):
-                        logger.warning(
-                            "Unable to set parameter {!r} to {!r}; keeping existing value {!r}".format(
-                                self.items[name]["name"],
-                                value,
-                                self.items[name]["value"],
-                            ),
-                            loc=f"{__file__} : NetworkParameterBlock.__setattr__()",
-                        )
-                if changed:
-                    self._changes[name] = value
-                    self.__dict__[name] = value
-            else:
-                self.__dict__[name] = value
-        else:
-            self.__dict__[name] = value
+        self._set_item_attribute(
+            name,
+            value,
+            item_cls=NetworkParameter,
+            str_field="value",
+            label="parameter",
+            float_field="value",
+            set_write_expr=True,
+        )
 
     def add_parameter(self, *args, **kwargs) -> None:
         p = NetworkParameter(*args, **kwargs)
@@ -243,39 +278,14 @@ class NetworkCompartmentBlock(NetworkBlock):
         self.name = "compartments"
 
     def __setattr__(self, name, value) -> None:
-        changed = False
-        if hasattr(self, "items"):
-            if name in self.items:
-                if isinstance(value, NetworkCompartment):
-                    changed = True
-                    self.items[name] = value
-                elif isinstance(value, str):
-                    if self.items[name]["name"] != value:
-                        changed = True
-                        self.items[name]["name"] = value
-                else:
-                    try:
-                        new_value = float(value)
-                        if self.items[name]["size"] != new_value:
-                            changed = True
-                            self.items[name]["size"] = new_value
-                            value = new_value
-                    except (TypeError, ValueError):
-                        logger.warning(
-                            "Unable to set compartment {!r} to {!r}; keeping existing size {!r}".format(
-                                self.items[name]["name"],
-                                value,
-                                self.items[name]["size"],
-                            ),
-                            loc=f"{__file__} : NetworkCompartmentBlock.__setattr__()",
-                        )
-                if changed:
-                    self._changes[name] = value
-                    self.__dict__[name] = value
-            else:
-                self.__dict__[name] = value
-        else:
-            self.__dict__[name] = value
+        self._set_item_attribute(
+            name,
+            value,
+            item_cls=NetworkCompartment,
+            str_field="name",
+            label="compartment",
+            float_field="size",
+        )
 
     def add_compartment(self, *args, **kwargs) -> None:
         c = NetworkCompartment(*args, **kwargs)
@@ -298,32 +308,13 @@ class NetworkGroupBlock(NetworkBlock):
         self.name = "groups"
 
     def __setattr__(self, name, value) -> None:
-        changed = False
-        if hasattr(self, "items"):
-            if name in self.items:
-                if isinstance(value, NetworkGroup):
-                    changed = True
-                    self.items[name] = value
-                elif isinstance(value, str):
-                    if self.items[name]["name"] != value:
-                        changed = True
-                        self.items[name]["name"] = value
-                else:
-                    logger.warning(
-                        "Unable to set group {!r} to {!r}; keeping existing group {!r}".format(
-                            self.items[name]["name"],
-                            value,
-                            self.items[name]["name"],
-                        ),
-                        loc=f"{__file__} : NetworkGroupBlock.__setattr__()",
-                    )
-                if changed:
-                    self._changes[name] = value
-                    self.__dict__[name] = value
-            else:
-                self.__dict__[name] = value
-        else:
-            self.__dict__[name] = value
+        self._set_item_attribute(
+            name,
+            value,
+            item_cls=NetworkGroup,
+            str_field="name",
+            label="group",
+        )
 
     def add_group(self, *args, **kwargs) -> None:
         g = NetworkGroup(*args, **kwargs)
@@ -346,32 +337,13 @@ class NetworkSpeciesBlock(NetworkBlock):
         self.name = "species"
 
     def __setattr__(self, name, value) -> None:
-        changed = False
-        if hasattr(self, "items"):
-            if name in self.items:
-                if isinstance(value, NetworkSpecies):
-                    changed = True
-                    self.items[name] = value
-                elif isinstance(value, str):
-                    if self.items[name]["name"] != value:
-                        changed = True
-                        self.items[name]["name"] = value
-                else:
-                    logger.warning(
-                        "Unable to set species {!r} to {!r}; keeping existing species {!r}".format(
-                            self.items[name]["name"],
-                            value,
-                            self.items[name]["name"],
-                        ),
-                        loc=f"{__file__} : NetworkSpeciesBlock.__setattr__()",
-                    )
-                if changed:
-                    self._changes[name] = value
-                    self.__dict__[name] = value
-            else:
-                self.__dict__[name] = value
-        else:
-            self.__dict__[name] = value
+        self._set_item_attribute(
+            name,
+            value,
+            item_cls=NetworkSpecies,
+            str_field="name",
+            label="species",
+        )
 
     def __getitem__(self, key):
         return self.items[key]
@@ -401,29 +373,13 @@ class NetworkFunctionBlock(NetworkBlock):
         self.name = "functions"
 
     def __setattr__(self, name, value) -> None:
-        changed = False
-        if hasattr(self, "items"):
-            if name in self.items:
-                if isinstance(value, NetworkFunction):
-                    changed = True
-                    self.items[name] = value
-                elif isinstance(value, str):
-                    if self.items[name]["expr"] != value:
-                        changed = True
-                        self.items[name]["expr"] = value
-                else:
-                    print(
-                        "can't set function {} to {}".format(
-                            self.items[name]["name"], value
-                        )
-                    )
-                if changed:
-                    self._changes[name] = value
-                    self.__dict__[name] = value
-            else:
-                self.__dict__[name] = value
-        else:
-            self.__dict__[name] = value
+        self._set_item_attribute(
+            name,
+            value,
+            item_cls=NetworkFunction,
+            str_field="expr",
+            label="function",
+        )
 
     def add_function(self, *args, **kwargs) -> None:
         f = NetworkFunction(*args, **kwargs)
@@ -451,29 +407,13 @@ class NetworkReactionBlock(NetworkBlock):
         self.name = "reactions"
 
     def __setattr__(self, name, value) -> None:
-        changed = False
-        if hasattr(self, "items"):
-            if name in self.items:
-                if isinstance(value, NetworkReaction):
-                    changed = True
-                    self.items[name] = value
-                elif isinstance(value, str):
-                    if self.items[name]["name"] != value:
-                        changed = True
-                        self.items[name]["name"] = value
-                else:
-                    print(
-                        "can't set rule {} to {}".format(
-                            self.items[name]["name"], value
-                        )
-                    )
-                if changed:
-                    self._changes[name] = value
-                    self.__dict__[name] = value
-            else:
-                self.__dict__[name] = value
-        else:
-            self.__dict__[name] = value
+        self._set_item_attribute(
+            name,
+            value,
+            item_cls=NetworkReaction,
+            str_field="name",
+            label="rule",
+        )
 
     def add_reaction(self, *args, **kwargs) -> None:
         r = NetworkReaction(*args, **kwargs)
@@ -496,29 +436,13 @@ class NetworkEnergyPatternBlock(NetworkBlock):
         self.name = "energy patterns"
 
     def __setattr__(self, name, value) -> None:
-        changed = False
-        if hasattr(self, "items"):
-            if name in self.items:
-                if isinstance(value, NetworkEnergyPattern):
-                    changed = True
-                    self.items[name] = value
-                elif isinstance(value, str):
-                    if self.items[name]["name"] != value:
-                        changed = True
-                        self.items[name]["name"] = value
-                else:
-                    print(
-                        "can't set energy pattern {} to {}".format(
-                            self.items[name]["name"], value
-                        )
-                    )
-                if changed:
-                    self._changes[name] = value
-                    self.__dict__[name] = value
-            else:
-                self.__dict__[name] = value
-        else:
-            self.__dict__[name] = value
+        self._set_item_attribute(
+            name,
+            value,
+            item_cls=NetworkEnergyPattern,
+            str_field="name",
+            label="energy pattern",
+        )
 
     def add_energy_pattern(self, *args, **kwargs) -> None:
         ep = NetworkEnergyPattern(*args, **kwargs)
@@ -541,29 +465,13 @@ class NetworkPopulationMapBlock(NetworkBlock):
         self.name = "population maps"
 
     def __setattr__(self, name, value) -> None:
-        changed = False
-        if hasattr(self, "items"):
-            if name in self.items:
-                if isinstance(value, NetworkPopulationMap):
-                    changed = True
-                    self.items[name] = value
-                elif isinstance(value, str):
-                    if self.items[name]["name"] != value:
-                        changed = True
-                        self.items[name]["name"] = value
-                else:
-                    print(
-                        "can't set population map {} to {}".format(
-                            self.items[name]["name"], value
-                        )
-                    )
-                if changed:
-                    self._changes[name] = value
-                    self.__dict__[name] = value
-            else:
-                self.__dict__[name] = value
-        else:
-            self.__dict__[name] = value
+        self._set_item_attribute(
+            name,
+            value,
+            item_cls=NetworkPopulationMap,
+            str_field="name",
+            label="population map",
+        )
 
     def add_population_map(self, *args, **kwargs) -> None:
         pm = NetworkPopulationMap(*args, **kwargs)

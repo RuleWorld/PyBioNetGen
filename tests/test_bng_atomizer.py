@@ -14,41 +14,84 @@ def test_factorial():
     assert factorial(-1) == 1
 
 
-def test_atomize_flat():
-    if not os.path.exists(os.path.join(tfold, "test")):
-        os.mkdir(os.path.join(tfold, "test"))
+MINIMAL_SBML = """<?xml version="1.0" encoding="UTF-8"?>
+<sbml xmlns="http://www.sbml.org/sbml/level2/version4" level="2" version="4">
+  <model id="minimal_model" name="minimal_model">
+    <listOfCompartments>
+      <compartment id="cell" size="1"/>
+    </listOfCompartments>
+    <listOfSpecies>
+      <species id="A" compartment="cell" initialConcentration="10"/>
+      <species id="B" compartment="cell" initialConcentration="0"/>
+    </listOfSpecies>
+    <listOfParameters>
+      <parameter id="k1" value="0.1"/>
+    </listOfParameters>
+    <listOfReactions>
+      <reaction id="R1" reversible="false">
+        <listOfReactants>
+          <speciesReference species="A"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="B"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> k1 </ci>
+              <ci> A </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+    </listOfReactions>
+  </model>
+</sbml>
+"""
+
+
+def test_atomize_flat(tmp_path):
+    sbml_file = tmp_path / "test_sbml.xml"
+    sbml_file.write_text(MINIMAL_SBML)
+    out_dir = tmp_path / "out"
+    out_dir.mkdir()
+    out_file = out_dir / "test_sbml_flat.bngl"
     argv = [
         "atomize",
         "-i",
-        os.path.join(tfold, "test_sbml.xml"),
+        str(sbml_file),
         "-o",
-        os.path.join(*[tfold, "test", "test_sbml_flat.bngl"]),
+        str(out_file),
     ]
     to_match = ["test_sbml_flat.bngl"]
     with BioNetGenTest(argv=argv) as app:
         app.run()
         assert app.exit_code == 0
-        file_list = os.listdir(os.path.join(tfold, "test"))
-        assert file_list.sort() == to_match.sort()
+        file_list = os.listdir(out_dir)
+        assert sorted(file_list) == sorted(to_match)
 
 
-def test_atomize_atomized():
-    if not os.path.exists(os.path.join(tfold, "test")):
-        os.mkdir(os.path.join(tfold, "test"))
+def test_atomize_atomized(tmp_path):
+    sbml_file = tmp_path / "test_sbml.xml"
+    sbml_file.write_text(MINIMAL_SBML)
+    out_dir = tmp_path / "out"
+    out_dir.mkdir()
+    out_file = out_dir / "test_sbml_atom.bngl"
     argv = [
         "atomize",
         "-i",
-        os.path.join(tfold, "test_sbml.xml"),
+        str(sbml_file),
         "-o",
-        os.path.join(*[tfold, "test", "test_sbml_atom.bngl"]),
+        str(out_file),
         "-a",
     ]
     to_match = ["test_sbml_atom.bngl"]
     with BioNetGenTest(argv=argv) as app:
         app.run()
         assert app.exit_code == 0
-        file_list = os.listdir(os.path.join(tfold, "test"))
-        assert file_list.sort() == to_match.sort()
+        file_list = os.listdir(out_dir)
+        assert sorted(file_list) == sorted(to_match)
 
 
 def test_propagate_changes_error_path():

@@ -53,7 +53,9 @@ def test_bngcli_run_success(mock_bngresult, mock_run_command, mock_find_bng_path
     cli.run()
 
     mock_run_command.assert_called_once()
-    mock_bngresult.assert_called_once_with(os.path.abspath("output_dir"))
+    mock_bngresult.assert_called_once_with(
+        os.path.abspath("output_dir"), primary="test"
+    )
     assert cli.result == mock_bngresult.return_value
     assert cli.result.process_return == 0
     assert cli.result.output == ["output line 1", "output line 2"]
