@@ -694,6 +694,14 @@ class Component:
         self.parent_molecule = None
 
     def __eq__(self, other):
+        """Compare two standalone Component instances for equality.
+
+        Note that bond comparison here is label-sensitive (`sorted(self.bonds)`)
+        because a single ``Component`` lacks the surrounding complex graph needed
+        to canonicalize bond labels. Full bond-label-invariant comparison is
+        performed at the ``Pattern`` and ``Molecule`` level via graph
+        isomorphism (``_check_isomorphism``).
+        """
         loc = f"{__file__} : Component.__eq__()"
         # check type
         # import ipdb;ipdb.set_trace()

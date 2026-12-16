@@ -49,9 +49,13 @@ class BNGInfo:
         self.info["BNG version"] = read_data[10:15]
 
         # Get BNG2.pl path
-        self.info["BNG2.pl path"] = (
-            self.config.get("bionetgen", "bngpath") + " (the main executable for BNG)"
-        )
+        bngpath = self.config.get("bionetgen", "bngpath")
+        self.info["BNG2.pl path"] = bngpath + " (the main executable for BNG)"
+
+        # Get NFsim version
+        from bionetgen.core.defaults import get_nfsim_version
+
+        self.info["NFsim version"] = get_nfsim_version(bngpath)
 
         self.logger.debug("Perl info", loc=f"{__file__} : BNGInfo.gatherInfo()")
         # Get Perl version

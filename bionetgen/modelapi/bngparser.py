@@ -207,6 +207,23 @@ class BNGParser:
         if self.to_parse_actions:
             self.parse_actions(model_obj)
 
+    @staticmethod
+    def _detect_model_file_kind(model_file: str) -> str:
+        """Detect whether ``model_file`` is BNGL or BNG-XML without requiring a specific extension."""
+        lower = model_file.lower()
+        if lower.endswith(".bngl"):
+            return "bngl"
+        if lower.endswith(".xml"):
+            return "xml"
+        try:
+            with open(model_file, "r", encoding="utf-8", errors="replace") as f:
+                head = f.read(1024).lstrip()
+        except OSError:
+            return "bngl"
+        if head.startswith("<"):
+            return "xml"
+        return "bngl"
+
     def _parse_model_bngpl(self, model_obj) -> None:
         """
         Uses BNG2.pl to generate the BNG-XML file and passes that
@@ -214,10 +231,11 @@ class BNGParser:
         """
         # get file path
         model_file = self.bngfile.path
+        kind = self._detect_model_file_kind(model_file)
 
         # this route runs BNG2.pl on the bngl and parses
         # the XML instead
-        if model_file.endswith(".bngl"):
+        if kind == "bngl":
             if self.verbose:
                 self.logger.debug("Attempting to generate XML")
             with TemporaryFile("w+") as xml_file:
@@ -235,17 +253,13 @@ class BNGParser:
                 xmlstr = xmlstr.replace('relation="<', 'relation="&lt;')
                 self.parse_xml(xmlstr, model_obj)
                 model_obj.reset_compilation_tags()
-        elif model_file.endswith(".xml"):
+        elif kind == "xml":
             with open(model_file, "r") as f:
                 xml_str = f.read()
                 # < is not a valid XML character, we need to replace it
                 xmlstr = xml_str.replace('relation="<', 'relation="&lt;')
-                self.parse_xml(xml_str, model_obj)
+                self.parse_xml(xmlstr, model_obj)
             model_obj.reset_compilation_tags()
-        else:
-            raise NotImplementedError(
-                "The extension of {} is not supported".format(model_file)
-            )
 
     def parse_actions(self, model_obj):
         """

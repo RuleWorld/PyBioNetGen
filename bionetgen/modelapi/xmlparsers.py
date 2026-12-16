@@ -809,14 +809,15 @@ class RuleBlockXML(XMLObj):
                 rule_mod.add_modifier("DeleteMolecules")
                 # JRF: I don't believe the id of the specific op rule_mod is currently used
                 # rule_mod.id = op["@id"]
-        elif "ChangeCompartment" in list_ops:
+        if "ChangeCompartment" in list_ops:
             move_op = list_ops["ChangeCompartment"]
             if not isinstance(move_op, list):
                 # get mod information & add to string
                 mod_call = move_op["@moveConnected"]
                 # check if modifier was called or automatic
                 if mod_call == "1":
-                    rule_mod.type = "MoveConnected"
+                    if rule_mod.type is None:
+                        rule_mod.type = "MoveConnected"
                     rule_mod.add_modifier("MoveConnected")
                     rule_mod.id = move_op["@id"]
                     rule_mod.source = move_op["@source"]
@@ -831,23 +832,24 @@ class RuleBlockXML(XMLObj):
                 rule_mod.call = []
                 for mo in move_op:
                     if mo["@moveConnected"] == "1":
-                        rule_mod.type = "MoveConnected"
+                        if rule_mod.type is None:
+                            rule_mod.type = "MoveConnected"
                         rule_mod.add_modifier("MoveConnected")
                         rule_mod.id.append(mo["@id"])
                         rule_mod.source.append(mo["@source"])
                         rule_mod.destination.append(mo["@destination"])
                         rule_mod.flip.append(mo["@flipOrientation"])
                         rule_mod.call.append(mo["@moveConnected"])
-        elif "RateLaw" in xml:
+        if "RateLaw" in xml:
             # check if modifier is called
             ratelaw = xml["RateLaw"]
-            rate_type = ratelaw["@type"]
-            if rate_type == "Function" and str(ratelaw.get("@totalrate", "0")) == "1":
-                rule_mod.type = "TotalRate"
+            if str(ratelaw.get("@totalrate", "0")) == "1":
+                if rule_mod.type is None:
+                    rule_mod.type = "TotalRate"
                 rule_mod.add_modifier("TotalRate")
                 rule_mod.id = ratelaw["@id"]
                 rule_mod.rate_type = ratelaw["@type"]
-                rule_mod.name = ratelaw["@name"]
+                rule_mod.name = ratelaw.get("@name")
                 rule_mod.call = ratelaw.get("@totalrate", "0")
 
         # Include / exclude reactants and products are also rule modifiers in BNGL.
