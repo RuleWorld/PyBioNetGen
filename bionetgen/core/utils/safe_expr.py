@@ -256,9 +256,7 @@ def safe_sympify(
                 return left / right
             if isinstance(node.op, ast.Pow):
                 return sympy.Pow(left, right)
-            raise SympifyError(
-                f"Disallowed binary operator: {type(node.op).__name__}"
-            )
+            raise SympifyError(f"Disallowed binary operator: {type(node.op).__name__}")
 
         if isinstance(node, ast.Call):
             if not isinstance(node.func, ast.Name) or node.keywords:
