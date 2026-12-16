@@ -4,6 +4,7 @@ from bionetgen.atomizer.utils.util import logMess
 from bionetgen.atomizer.writer.bnglWriter import rindex
 
 from sympy.printing.str import StrPrinter
+from bionetgen.core.utils.safe_expr import safe_sympify
 
 prnter = StrPrinter({"full_prec": False})
 
@@ -580,7 +581,7 @@ class Function:
         fdef = re.sub(r"(\W|^)(e)(\W|$)", r"\g<1>__e__\g<3>", fdef)
         # doing simplification
         try:
-            sdef = sympy.sympify(fdef, locals=self.all_syms)
+            sdef = safe_sympify(fdef, locals=self.all_syms)
             fdef = prnter.doprint(sdef.nsimplify().evalf().simplify())
             fdef = fdef.replace("**", "^")
         except:
@@ -1585,7 +1586,7 @@ class bngModel:
             f = func.definition
             f = self.remove_sympy_symbols(f)
             try:
-                fs = sympy.sympify(f, locals=self.all_syms)
+                fs = safe_sympify(f, locals=self.all_syms)
                 self.parsed_func[fkey] = fs
             except:
                 # Can't parse this func

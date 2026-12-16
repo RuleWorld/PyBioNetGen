@@ -67,3 +67,109 @@ def test_propagate_changes_error_path():
             mock_log.assert_called_with(
                 "CRITICAL:Program", "Species is not being properly propagated"
             )
+
+
+POC_SBML_REACTION = """<?xml version="1.0" encoding="UTF-8"?>
+<sbml xmlns="http://www.sbml.org/sbml/level2/version4" level="2" version="4">
+ <model id="decay">
+  <listOfCompartments><compartment id="c" size="1"/></listOfCompartments>
+  <listOfSpecies>
+   <species id="A" compartment="c" initialAmount="10"/>
+   <species id="B" compartment="c" initialAmount="0"/>
+  </listOfSpecies>
+  <listOfParameters>
+   <parameter id="k" value="0.1"/>
+   <parameter id="k2" value="1"/>
+  </listOfParameters>
+  <listOfReactions>
+   <reaction id="r1" reversible="false">
+    <listOfReactants><speciesReference species="A"/></listOfReactants>
+    <listOfProducts><speciesReference species="B"/></listOfProducts>
+    <kineticLaw>
+     <math xmlns="http://www.w3.org/1998/Math/MathML">
+      <apply><times/><ci> k </ci><ci> A </ci><ci> {ci_text} </ci></apply>
+     </math>
+    </kineticLaw>
+   </reaction>
+  </listOfReactions>
+ </model>
+</sbml>
+"""
+
+POC_SBML_RULE = """<?xml version="1.0" encoding="UTF-8"?>
+<sbml xmlns="http://www.sbml.org/sbml/level2/version4" level="2" version="4">
+ <model id="rule_test">
+  <listOfCompartments><compartment id="c" size="1"/></listOfCompartments>
+  <listOfSpecies>
+   <species id="A" compartment="c" initialAmount="10"/>
+  </listOfSpecies>
+  <listOfParameters>
+   <parameter id="p" value="1" constant="false"/>
+  </listOfParameters>
+  <listOfRules>
+   <assignmentRule variable="p">
+    <math xmlns="http://www.w3.org/1998/Math/MathML">
+     <apply><times/><ci> A </ci><ci> {ci_text} </ci></apply>
+    </math>
+   </assignmentRule>
+  </listOfRules>
+ </model>
+</sbml>
+"""
+
+
+def test_atomize_malicious_kinetic_law_ci_is_not_executed(tmp_path):
+    """Issue #124: malicious Python code in SBML <ci> must not execute."""
+    from bionetgen.atomizer.utils.util import TranslationException
+
+    marker = tmp_path / "poc_marker.txt"
+    payload = "open(&apos;{}&apos;, &apos;w&apos;).write(&apos;x&apos;)".format(
+        marker.as_posix()
+    )
+    sbml_file = tmp_path / "evil.xml"
+    out_file = tmp_path / "out.bngl"
+    sbml_file.write_text(POC_SBML_REACTION.format(ci_text=payload))
+
+    with raises(TranslationException):
+        with BioNetGenTest(
+            argv=["atomize", "-i", str(sbml_file), "-o", str(out_file)]
+        ) as app:
+            app.run()
+
+    assert not marker.exists()
+
+
+def test_atomize_malicious_assignment_rule_ci_is_not_executed(tmp_path):
+    """Issue #124: malicious Python code in assignment-rule <ci> must not execute."""
+    from bionetgen.atomizer.utils.util import TranslationException
+
+    marker = tmp_path / "poc_rule_marker.txt"
+    payload = "__import__(&apos;os&apos;).system(&apos;touch {}&apos;)".format(
+        marker.as_posix()
+    )
+    sbml_file = tmp_path / "evil_rule.xml"
+    out_file = tmp_path / "out_rule.bngl"
+    sbml_file.write_text(POC_SBML_RULE.format(ci_text=payload))
+
+    with raises(TranslationException):
+        with BioNetGenTest(
+            argv=["atomize", "-i", str(sbml_file), "-o", str(out_file)]
+        ) as app:
+            app.run()
+
+    assert not marker.exists()
+
+
+def test_atomize_benign_kinetic_law_control(tmp_path):
+    """Control for issue #124: valid SBML <ci> identifiers still translate."""
+    sbml_file = tmp_path / "control.xml"
+    out_file = tmp_path / "control.bngl"
+    sbml_file.write_text(POC_SBML_REACTION.format(ci_text="k2"))
+
+    with BioNetGenTest(
+        argv=["atomize", "-i", str(sbml_file), "-o", str(out_file)]
+    ) as app:
+        app.run()
+        assert app.exit_code == 0
+
+    assert out_file.exists()

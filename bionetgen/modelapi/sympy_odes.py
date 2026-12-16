@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from typing import Dict, List, Optional, Tuple, cast
 
 import sympy as sp
-from sympy.parsing.sympy_parser import parse_expr, standard_transformations
+from bionetgen.core.utils.safe_expr import safe_sympify
 
 
 @dataclass
@@ -148,8 +148,8 @@ def extract_odes_from_mexfile(mex_c_path: str) -> SympyOdes:
         cleaned = _replace_indexed_symbols(
             cleaned, species_symbol_names, param_symbol_names
         )
-        odes[idx] = parse_expr(
-            cleaned, local_dict=local_dict, transformations=standard_transformations
+        odes[idx] = safe_sympify(
+            cleaned, locals=local_dict, allow_unknown_functions=False
         )
 
     return SympyOdes(
@@ -240,10 +240,10 @@ def _extract_odes_from_cvode_mex(text: str, mex_c_path: str) -> SympyOdes:
         )
         return cast(
             sp.Expr,
-            parse_expr(
+            safe_sympify(
                 cleaned,
-                local_dict=local_dict,
-                transformations=standard_transformations,
+                locals=local_dict,
+                allow_unknown_functions=False,
             ),
         )
 

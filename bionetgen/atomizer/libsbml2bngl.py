@@ -39,6 +39,7 @@ from collections import defaultdict
 import sympy
 from sympy.printing.str import StrPrinter
 from sympy.core.sympify import SympifyError
+from bionetgen.core.utils.safe_expr import safe_sympify
 
 # returntype for the sbml analyzer translator and helper functions
 AnalysisResults = namedtuple(
@@ -475,7 +476,7 @@ def reorder_and_replace_arules(functions, parser):
         f = "=".join(splt[1:])
         fname = n.rstrip().replace("()", "")
         try:
-            fs = sympy.sympify(f, locals=parser.all_syms)
+            fs = safe_sympify(f, locals=parser.all_syms)
         except:
             # Can't parse this func
             logging.warning(
@@ -1050,7 +1051,7 @@ def _evaluate_functions_sympy(functions, parser):
             f = "=".join(splt[1:])
             n, f = splt
             try:
-                fs = sympy.sympify(f, locals=parser.all_syms)
+                fs = safe_sympify(f, locals=parser.all_syms)
             except SympifyError:
                 logMess(
                     "ERROR:SYMP002",
