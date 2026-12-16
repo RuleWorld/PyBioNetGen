@@ -27,6 +27,7 @@ from sympy import Function
 from sympy.abc import _clash
 from sympy.printing.str import StrPrinter
 from sympy.core.sympify import SympifyError
+from bionetgen.core.utils.safe_expr import is_valid_sbml_sid, safe_sympify
 
 
 from bionetgen.atomizer.utils.sbml_math import (
@@ -635,6 +636,14 @@ class SBML2BNGL:
                             "At least one reactions kinetic law is using the time function. The time functionality in BNG might not work as expected and throw off the translation.",
                         )
             if name is not None:
+                if not is_valid_sbml_sid(name):
+                    logMess(
+                        "ERROR:SYMP001",
+                        f"Invalid SBML identifier in math expression: {name!r}",
+                    )
+                    raise TranslationException(
+                        f"ERROR:SYMP001: Invalid SBML identifier in math expression: {name!r}"
+                    )
                 if name not in curr_keys:
                     self.all_syms[name] = sympy.symbols(name)
         # let's parse the formula and get non-numerical symbols
@@ -735,7 +744,7 @@ class SBML2BNGL:
         all_names = [i[0] for i in react] + [i[0] for i in prod]
         # SymPy is wonderful, _clash1 avoids built-ins like E, I etc
         try:
-            sym = sympy.sympify(form, locals=self.all_syms)
+            sym = safe_sympify(form, locals=self.all_syms)
 
             # Adjust assignment rules here to ensure that variables
             # that have been turned into assignment rules are properly
@@ -2085,7 +2094,7 @@ class SBML2BNGL:
         # We might need this for debugging complicated
         # piecewise function forms.
         try:
-            sym = sympy.sympify(form, locals=self.all_syms)
+            sym = safe_sympify(form, locals=self.all_syms)
         except SympifyError as e:
             logMess(
                 "ERROR:SYMP001",
@@ -2225,7 +2234,7 @@ class SBML2BNGL:
         for item in formulaToAdjustWith.items():
             name, form = item
             try:
-                sympy_forms[name] = sympy.sympify(form, locals=self.all_syms)
+                sympy_forms[name] = safe_sympify(form, locals=self.all_syms)
             except:
                 sympy_forms[name] = None
         sympy_subs = {}

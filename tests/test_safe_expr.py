@@ -1,9 +1,16 @@
 """Parameter expressions from model files must not be evaluated as Python (issue #118)."""
 
 import pytest
+import sympy
+from sympy.core.sympify import SympifyError
 
 import bionetgen
-from bionetgen.core.utils.safe_expr import fold_numeric, is_safe_expression
+from bionetgen.core.utils.safe_expr import (
+    fold_numeric,
+    is_safe_expression,
+    is_valid_sbml_sid,
+    safe_sympify,
+)
 
 POC_XML = """<?xml version="1.0" encoding="UTF-8"?>
 <sbml xmlns="http://www.sbml.org/sbml/level3" level="3" version="1">
@@ -84,3 +91,81 @@ def test_fold_numeric_arithmetic(text, expected):
 def test_unsafe_or_non_arithmetic_is_left_as_text(text):
     assert not is_safe_expression(text)
     assert fold_numeric(text) == text
+
+
+def test_fold_numeric_power_precedence():
+    assert fold_numeric("1 + 2^3") == "9.0"
+    assert fold_numeric("2 * 3^2") == "18.0"
+
+
+def test_safe_sympify_valid_expressions():
+    from sympy.abc import _clash
+    from bionetgen.atomizer.utils.sbml_math import sympyGT, sympyPiece
+
+    x, y = sympy.symbols("x y")
+    loc = {
+        **_clash,
+        "x": x,
+        "y": y,
+        "pow": pow,
+        "sympyPiece": sympyPiece,
+        "sympyGT": sympyGT,
+        "__epsilon__": sympy.Symbol("__epsilon__"),
+    }
+    assert safe_sympify("2*x^3 + 1", locals=loc) == 2 * x**3 + 1
+    assert safe_sympify("pow(x, 2)", locals=loc) == x**2
+    assert safe_sympify("exp(x) + ln(y)", locals=loc) == sympy.exp(x) + sympy.log(y)
+    assert safe_sympify("sympyPiece(x, sympyGT(x, 0), y)", locals=loc) == sympyPiece(
+        x, sympyGT(x, 0), y
+    )
+    assert safe_sympify("E * S", locals=loc) == sympy.Symbol("E") * sympy.Symbol("S")
+    assert safe_sympify("x + __epsilon__", locals=loc) == x + loc["__epsilon__"]
+    assert str(safe_sympify("time()", locals=loc)) == "time()"
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        "__import__('os').system('id')",
+        "open('x', 'w').write('y')",
+        "().__class__.__bases__[0].__subclasses__()",
+        "(lambda: 1)()",
+        "__builtins__",
+        "eval('1+1')",
+        "exp(x=1)",
+        "[1, 2]",
+        "x.y",
+        "(" * 250 + "1" + ")" * 250,
+    ],
+)
+def test_safe_sympify_rejects_malicious_payloads(payload):
+    with pytest.raises(SympifyError):
+        safe_sympify(payload, allow_unknown_functions=False)
+
+
+def test_safe_sympify_never_calls_arbitrary_locals_callable():
+    called = []
+
+    def evil(*args):
+        called.append(args)
+        return 42
+
+    expr = safe_sympify("evil(1)", locals={"evil": evil})
+    assert not called
+    assert isinstance(expr, sympy.Basic)
+
+
+@pytest.mark.parametrize(
+    "name, valid",
+    [
+        ("k1", True),
+        ("_rateLaw1", True),
+        ("A_B_2", True),
+        ("__import__('os').system('id')", False),
+        ("a + b", False),
+        ("1abc", False),
+        ("", False),
+    ],
+)
+def test_is_valid_sbml_sid(name, valid):
+    assert is_valid_sbml_sid(name) is valid
