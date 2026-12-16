@@ -2,6 +2,9 @@
 
 # A simple CLI for BioNetGen 
 
+> [!NOTE]
+> **Maintenance mode (bug fixes only):** Active feature development has moved to [BioNetGen 3 (`RuleWorld/BNG3`)](https://github.com/RuleWorld/BNG3). This repository accepts **bug reports and bug-fix pull requests only**; please submit feature requests and new development proposals in [RuleWorld/BNG3](https://github.com/RuleWorld/BNG3/issues).
+
 [![BNG CLI build status](https://github.com/RuleWorld/PyBioNetGen/workflows/bng-cli-tests/badge.svg)](https://github.com/RuleWorld/PyBioNetGen/actions)
 [![Open in Remote - Containers](https://img.shields.io/static/v1?label=Remote%20-%20Containers&message=Open&color=blue&logo=visualstudiocode)](https://vscode.dev/redirect?url=vscode://ms-vscode-remote.remote-containers/cloneInVolume?url=https://github.com/RuleWorld/PyBioNetGen)
 [![Documentation Status](https://readthedocs.org/projects/pybionetgen/badge/?version=latest)](https://pybionetgen.readthedocs.io/en/latest/?badge=latest)

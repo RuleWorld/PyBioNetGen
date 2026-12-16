@@ -1,0 +1,51 @@
+name: Bug Report
+description: Report a reproducible bug in PyBioNetGen (bug-fix-only maintenance mode)
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Maintenance mode:** All new feature development has moved to [RuleWorld/BNG3](https://github.com/RuleWorld/BNG3).
+        This repository accepts **bug reports against existing PyBioNetGen functionality only**.
+        Please submit feature requests and enhancement proposals in [RuleWorld/BNG3/issues](https://github.com/RuleWorld/BNG3/issues).
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: Bug description
+      description: Briefly describe what went wrong, including expected vs. actual behavior and any traceback.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproducer
+    attributes:
+      label: Minimal reproducible example
+      description: Provide a minimal Python snippet or `bionetgen` CLI command (plus any minimal `.bngl`/`.xml` input) that reproduces the bug.
+      placeholder: |
+        ```python
+        import bionetgen
+        ...
+        ```
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: PyBioNetGen version, Python version, OS, and Perl version.
+      placeholder: |
+        - PyBioNetGen (`bionetgen`) version:
+        - Python version:
+        - OS: Linux / macOS / Windows
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Scope confirmation
+      options:
+        - label: I confirm this is a bug report against existing functionality (feature requests belong in RuleWorld/BNG3).
+          required: true
