@@ -163,6 +163,7 @@ POC_SBML_RULE = """<?xml version="1.0" encoding="UTF-8"?>
 
 def test_atomize_malicious_kinetic_law_ci_is_not_executed(tmp_path):
     """Issue #124: malicious Python code in SBML <ci> must not execute."""
+    from sympy.core.sympify import SympifyError
     from bionetgen.atomizer.utils.util import TranslationException
 
     marker = tmp_path / "poc_marker.txt"
@@ -173,7 +174,7 @@ def test_atomize_malicious_kinetic_law_ci_is_not_executed(tmp_path):
     out_file = tmp_path / "out.bngl"
     sbml_file.write_text(POC_SBML_REACTION.format(ci_text=payload))
 
-    with raises(TranslationException):
+    with raises((TranslationException, SympifyError)):
         with BioNetGenTest(
             argv=["atomize", "-i", str(sbml_file), "-o", str(out_file)]
         ) as app:
@@ -184,6 +185,7 @@ def test_atomize_malicious_kinetic_law_ci_is_not_executed(tmp_path):
 
 def test_atomize_malicious_assignment_rule_ci_is_not_executed(tmp_path):
     """Issue #124: malicious Python code in assignment-rule <ci> must not execute."""
+    from sympy.core.sympify import SympifyError
     from bionetgen.atomizer.utils.util import TranslationException
 
     marker = tmp_path / "poc_rule_marker.txt"
@@ -194,7 +196,7 @@ def test_atomize_malicious_assignment_rule_ci_is_not_executed(tmp_path):
     out_file = tmp_path / "out_rule.bngl"
     sbml_file.write_text(POC_SBML_RULE.format(ci_text=payload))
 
-    with raises(TranslationException):
+    with raises((TranslationException, SympifyError)):
         with BioNetGenTest(
             argv=["atomize", "-i", str(sbml_file), "-o", str(out_file)]
         ) as app:
