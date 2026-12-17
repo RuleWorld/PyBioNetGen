@@ -237,3 +237,15 @@ Fixed bug in reading `DeleteMolecules` keyword when multiple molecules were dele
 
 ## 0.8.7
 Released the fix (already on `master` since June 2026, but never published) for `ImportError: cannot import name 'packaging' from 'pkg_resources'` on newer `setuptools` (>=71), which broke every CLI invocation on Python 3.12+ once `setuptools` stopped re-exporting `packaging` through `pkg_resources`. `main.py` now imports `from packaging import version as packaging_version` directly, and `packaging` is declared explicitly in `install_requires` instead of being relied on transitively.
+
+## 0.8.8
+### Security fixes
+- Eliminated `sympy.sympify()` / `parse_expr()` code execution (CWE-95) on untrusted model files across BNG-XML parameter expressions (#118, #119), the SBML atomizer (`sbml2bngl.py`, `libsbml2bngl.py`, `bngModel.py`), and the SymPy ODE extractor (`sympy_odes.py`) by replacing all string-based SymPy `eval` calls with a pure AST-based `safe_sympify()` builder and adding SBML SId validation (#124, #125).
+
+### Bundled BioNetGen & NFsim
+- Updated the bundled BioNetGen release from `2.9.3` to **BioNetGen 2.9.6** (bundling **NFsim 2.0.2**), picking up the Network3 `Hill`/`MM` validation fix and all BioNetGen/NFsim bug fixes through December 2026 (#121, #126).
+- Updated `setup.py` to include all `bin/*.dll` runtime dependencies from the BioNetGen Windows archive (fixing missing transitive Cygwin DLLs on clean Windows machines).
+
+### Bug fixes & maintenance
+- Resolved a 12-issue bug-fix batch (#122): independent data array copies from `bionetgen.run()` (#113), ragged `.cdat` loading for SSA (#103), preserving reaction-rule keywords (#55), empty `[]`/`{}` action arguments (#71), raising exceptions on ill-formatted actions (#21), file-extension-agnostic model loading (#6), normalized bond labels in pattern equality (#73), `_recompile` derived state (#74), deduplicated block `__setattr__` logging (#106), NFsim version reporting in `--version`/`info` (#57), atomizer test assertions (#69), and runBioSimulations documentation links (#33).
+- Updated CI Python support to 3.10–3.13 (#120) and adopted bug-fix-only maintenance mode (new feature development has moved to `RuleWorld/BNG3`, #123).
