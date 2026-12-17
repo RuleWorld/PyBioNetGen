@@ -93,11 +93,6 @@ for iurl, bng_url in enumerate([linux_url, mac_url, windows_url]):
             ["bin", "sundials-config"],
             ["Perl2"],
             ["VERSION"],
-            ["bin", "cyggcc_s-seh-1.dll"],
-            ["bin", "cygstdc++-6.dll"],
-            ["bin", "cygwin1.dll"],
-            ["bin", "cygz.dll"],
-            ["bin", "cygzstd-1.dll"],
         ]
     # import file and download libraries
     ext = bng_url.split(".")[-1]
@@ -170,6 +165,15 @@ for iurl, bng_url in enumerate([linux_url, mac_url, windows_url]):
                 itt.accumulate(to_move_item, lambda x, y: os.path.join(x, y))
             )[-1]
             shutil.move(item_path, to_move_path)
+        # Copy all bundled runtime DLLs (e.g. cygwin1.dll, cygstdc++-6.dll,
+        # cyggcc_s-seh-1.dll, cygiconv-2.dll, cygintl-8.dll, cygz*.dll).
+        src_bin = os.path.join(fold_name, "bin")
+        for dll_name in sorted(os.listdir(src_bin)):
+            if dll_name.lower().endswith(".dll"):
+                shutil.move(
+                    os.path.join(src_bin, dll_name),
+                    os.path.join(bng_path_to_move, "bin", dll_name),
+                )
         # we got bionetgen in
         bng_downloaded = True
         # Done unpacking, remove useless files
