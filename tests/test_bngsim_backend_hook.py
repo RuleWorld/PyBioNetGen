@@ -631,7 +631,7 @@ def test_fake_helper_receives_psa_as_psa(tmp_path, real_bng_backend_runtime):
         tmp_path,
         real_bng_backend_runtime,
         "PSA",
-        "generate_network({overwrite=>1})\nsimulate_ssa({t_end=>1,n_steps=>2,poplevel=>100})",
+        "generate_network({overwrite=>1})\nsimulate_psa({t_end=>1,n_steps=>2,poplevel=>100})",
     )
 
     jobs = _captured_jobs(real_bng_backend_runtime["capture"])
