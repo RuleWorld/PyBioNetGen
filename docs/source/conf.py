@@ -24,10 +24,41 @@ project = "PyBioNetGen"
 copyright = "2026"
 author = "RuleWorld Team"
 
+# Read version from bionetgen/assets/VERSION
+with open(
+    os.path.abspath(
+        os.path.join(os.path.dirname(__file__), "../../bionetgen/assets/VERSION")
+    ),
+    "r",
+) as _vf:
+    _vparts = _vf.read().split()
 # The short X.Y version
-version = "0.2.9"
+version = ".".join(_vparts[:3]) if len(_vparts) >= 3 else "0.8.9"
 # The full version, including alpha/beta/rc tags
-release = "0.2.9"
+release = version
+
+# Mock runtime dependencies so ReadTheDocs builds cleanly without installing
+# binary packages or downloading BioNetGen archives via setup.py.
+autodoc_mock_imports = [
+    "bngsim",
+    "colorlog",
+    "defusedxml",
+    "libsbml",
+    "lxml",
+    "matplotlib",
+    "nbopen",
+    "networkx",
+    "numpy",
+    "packaging",
+    "pandas",
+    "pylru",
+    "roadrunner",
+    "scipy",
+    "seaborn",
+    "sympy",
+    "xmltodict",
+    "yaml",
+]
 
 
 # -- General configuration ---------------------------------------------------
@@ -66,7 +97,7 @@ master_doc = "index"
 #
 # This is also used if you do content translation via gettext catalogs.
 # Usually you set "language" from the command line for these cases.
-language = None
+language = "en"
 
 # List of patterns, relative to source directory, that match files and
 # directories to ignore when looking for source files.
@@ -95,7 +126,7 @@ html_theme = "sphinx_rtd_theme"
 # Add any paths that contain custom static files (such as style sheets) here,
 # relative to this directory. They are copied after the builtin static files,
 # so a file named "default.css" will overwrite the builtin "default.css".
-html_static_path = ["_static"]
+# html_static_path = ["_static"]
 
 # Custom sidebar templates, must be a dictionary that maps document names
 # to template names.
