@@ -288,10 +288,10 @@ def test_issue_6_detect_model_file_kind_without_extension(tmp_path):
     assert BNGParser._detect_model_file_kind(str(xml_txt)) == "xml"
 
 
-# --- Issue #121: BioNetGen 2.9.6 release bundle metadata ---
+# --- Bundled BioNetGen release metadata ---
 
 
-def test_issue_121_bundled_bionetgen_version_is_2_9_6():
+def test_bundled_bionetgen_version_is_2_9_7():
     repo_root = os.path.dirname(os.path.dirname(__file__))
     ghapi_path = os.path.join(repo_root, "bionetgen", "assets", "ghapi.json")
     ver_path = os.path.join(repo_root, "bionetgen", "assets", "BNGVERSION")
@@ -299,7 +299,7 @@ def test_issue_121_bundled_bionetgen_version_is_2_9_6():
 
     with open(ghapi_path) as f:
         data = json.load(f)
-    assert data["tag_name"] == "BioNetGen-2.9.6"
+    assert data["tag_name"] == "BioNetGen-2.9.7"
     with open(ver_path) as f:
-        assert f.read().strip() == "BioNetGen-2.9.6"
+        assert f.read().strip() == "BioNetGen-2.9.7"
     assert not os.path.exists(dup_path)
