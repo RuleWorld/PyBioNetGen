@@ -249,3 +249,9 @@ Released the fix (already on `master` since June 2026, but never published) for 
 ### Bug fixes & maintenance
 - Resolved a 12-issue bug-fix batch (#122): independent data array copies from `bionetgen.run()` (#113), ragged `.cdat` loading for SSA (#103), preserving reaction-rule keywords (#55), empty `[]`/`{}` action arguments (#71), raising exceptions on ill-formatted actions (#21), file-extension-agnostic model loading (#6), normalized bond labels in pattern equality (#73), `_recompile` derived state (#74), deduplicated block `__setattr__` logging (#106), NFsim version reporting in `--version`/`info` (#57), atomizer test assertions (#69), and runBioSimulations documentation links (#33).
 - Updated CI Python support to 3.10–3.13 (#120) and adopted bug-fix-only maintenance mode (new feature development has moved to `RuleWorld/BNG3`, #123).
+
+## 0.8.9
+### Bundled BioNetGen & NFsim
+- Updated the bundled BioNetGen release from `2.9.6` to **BioNetGen 2.9.7** (bundling **NFsim 2.0.3**):
+  - **NFsim 2.0.3:** Fixes the `v2.0.2` gelling-model performance regression in `getSpeciesCompartment()` (`RuleWorld/nfsim#213`, `#214`) and 20 BioNetGen conformance, error-handling, and performance faults (`RuleWorld/nfsim#215`, `#216`).
+  - **BioNetGen 2.9.7:** Parses `tfun()` as a first-class AST node in `Expression.pm` with parameter-block and index validation (`RuleWorld/bionetgen#392`, `#393`), gates `run_network`'s `edgepop:` stdin handshake behind `--on-the-fly` (`RuleWorld/bionetgen#394`, `#396`), and defaults standalone `run_network -p psa` scaling target `poplevel` to `100` (`RuleWorld/bionetgen#395`, `#396`).
